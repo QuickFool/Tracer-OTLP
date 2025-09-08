@@ -10,14 +10,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class HelloController {
 
     @Autowired
-    private Tracer tracer; // Инжектируем Tracer для создания спанов
+    private Tracer tracer;
 
     @GetMapping("/hello")
     public String sayHello() {
-        // Создаём спан для основного метода
         Span span = tracer.spanBuilder("service-b.sayHello").startSpan();
+        span.setAttribute("destination", "jaeger"); // Только для Jaeger
         try (var scope = span.makeCurrent()) {
-            // Вызов вложенного метода
             processServiceBStep();
             return "Hello World from Service B";
         } finally {
@@ -26,12 +25,10 @@ public class HelloController {
     }
 
     private void processServiceBStep() {
-        // Создаём спан для промежуточного метода
         Span span = tracer.spanBuilder("service-b.processServiceBStep").startSpan();
+        span.setAttribute("destination", "phoenix"); // Только для Phoenix
         try (var scope = span.makeCurrent()) {
-            // Искусственная задержка
             Thread.sleep(80);
-            // Вызов ещё одного вложенного метода
             executeNestedTask();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -42,10 +39,9 @@ public class HelloController {
     }
 
     private void executeNestedTask() {
-        // Создаём спан для вложенного метода
         Span span = tracer.spanBuilder("service-b.executeNestedTask").startSpan();
+        span.setAttribute("destination", "phoenix"); // Только для Phoenix
         try (var scope = span.makeCurrent()) {
-            // Ещё одна задержка
             Thread.sleep(30);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

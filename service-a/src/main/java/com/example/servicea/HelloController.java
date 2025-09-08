@@ -14,14 +14,13 @@ public class HelloController {
     private RestTemplate restTemplate;
 
     @Autowired
-    private Tracer tracer; // Инжектируем Tracer для создания спанов
+    private Tracer tracer;
 
     @GetMapping("/hello")
     public String sayHello() {
-        // Создаём спан для основного метода
         Span span = tracer.spanBuilder("service-a.sayHello").startSpan();
+        span.setAttribute("destination", "jaeger"); // Только для Jaeger
         try (var scope = span.makeCurrent()) {
-            // Вызов вложенного метода
             String intermediateResult = processIntermediateStep();
             String response = restTemplate.getForObject("http://localhost:8082/hello", String.class);
             return "Service A received: " + response;
@@ -31,12 +30,10 @@ public class HelloController {
     }
 
     private String processIntermediateStep() {
-        // Создаём спан для промежуточного метода
         Span span = tracer.spanBuilder("service-a.processIntermediateStep").startSpan();
+        span.setAttribute("destination", "phoenix"); // Только для Phoenix
         try (var scope = span.makeCurrent()) {
-            // Искусственная задержка
             Thread.sleep(100);
-            // Вызов ещё одного вложенного метода
             performNestedOperation();
             return "Processed intermediate step";
         } catch (InterruptedException e) {
@@ -49,10 +46,9 @@ public class HelloController {
     }
 
     private void performNestedOperation() {
-        // Создаём спан для вложенного метода
         Span span = tracer.spanBuilder("service-a.performNestedOperation").startSpan();
+        span.setAttribute("destination", "phoenix"); // Только для Phoenix
         try (var scope = span.makeCurrent()) {
-            // Ещё одна задержка для имитации работы
             Thread.sleep(50);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
