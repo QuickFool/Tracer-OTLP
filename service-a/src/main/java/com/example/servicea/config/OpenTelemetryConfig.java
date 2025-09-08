@@ -19,15 +19,15 @@ public class OpenTelemetryConfig {
                 .setEndpoint("http://localhost:4318/v1/traces")
                 .build();
 
-        // Экспортер для Phoenix (OTLP HTTP)
-        OtlpHttpSpanExporter phoenixExporter = OtlpHttpSpanExporter.builder()
-                .setEndpoint("http://localhost:4317/v1/traces")
+        // Экспортер для третьего сервиса (отдельная ручка, которая перешлет в Phoenix)
+        OtlpHttpSpanExporter proxyExporter = OtlpHttpSpanExporter.builder()
+                .setEndpoint("http://localhost:8083/v1/traces")
                 .build();
 
         // Провайдер трейсов с двумя процессорами
         SdkTracerProvider tracerProvider = SdkTracerProvider.builder()
                 .addSpanProcessor(BatchSpanProcessor.builder(jaegerExporter).build())
-                .addSpanProcessor(BatchSpanProcessor.builder(phoenixExporter).build())
+                .addSpanProcessor(BatchSpanProcessor.builder(proxyExporter).build())
                 .build();
 
         // Создаём OpenTelemetry SDK
@@ -35,7 +35,7 @@ public class OpenTelemetryConfig {
                 .setTracerProvider(tracerProvider)
                 .build();
 
-        // Регистрируем шатдаун для корректного завершения
+        // Шатдаун для избежания утечек памяти
         Runtime.getRuntime().addShutdownHook(new Thread(tracerProvider::close));
 
         return openTelemetry;
@@ -43,7 +43,6 @@ public class OpenTelemetryConfig {
 
     @Bean
     public Tracer tracer(OpenTelemetry openTelemetry) {
-        // Создаём Tracer для использования в контроллерах
         return openTelemetry.getTracer("service-a-tracer");
     }
 }
